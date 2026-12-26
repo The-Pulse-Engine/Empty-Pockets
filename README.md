@@ -158,7 +158,7 @@ Windows and Linux are supported. The tests also run on macOS, but macOS is exper
 
 ## Contributing
 
-There are open issues for each level: `easy`, `medium` and `hard`. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for the setup, and [`docs/add-a-format.md`](docs/add-a-format.md) for a new format. To claim an issue or ask a question, comment on it or join the [PulseEngine Discord](https://discord.gg/VU8RUByEeG).
+There are open issues for each level: [easy](https://github.com/The-Pulse-Engine/Empty-Pockets/issues?q=is%3Aopen+label%3Aeasy), [medium](https://github.com/The-Pulse-Engine/Empty-Pockets/issues?q=is%3Aopen+label%3Amedium) and [hard](https://github.com/The-Pulse-Engine/Empty-Pockets/issues?q=is%3Aopen+label%3Ahard). Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for the setup, and [`docs/add-a-format.md`](docs/add-a-format.md) for a new format. To claim an issue or ask a question, comment on it or join the [PulseEngine Discord](https://discord.gg/VU8RUByEeG).
 
 ## License
 
