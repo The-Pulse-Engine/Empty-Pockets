@@ -12,7 +12,7 @@ The files that you clean can come from other people. So the tool also protects y
 
 | # | Rule | What it stops | Tests |
 | --- | --- | --- | --- |
-| 1 | A handler copies only the parts that it knows are safe. It drops unknown parts and reports them. | New or rare kinds of metadata that nobody thought of | `TestCleanRemovesEverySecretAndKeepsPixels` in `jpeg_test.go` and `png_test.go`, `TestCleanRemovesEverySecret` in `docx_test.go` |
+| 1 | A handler copies only the parts that it knows are safe. It drops unknown parts and reports them. | New or rare kinds of metadata that nobody thought of | `TestCleanRemovesEverySecretAndKeepsPixels` in `jpeg_test.go` and `png_test.go`, `TestCleanRemovesEverySecret` and `TestLooseTextGoes` in `docx_test.go` |
 | 2 | The engine inspects each clean copy again. If hidden data is left, it deletes the copy and returns an error. | A mistake in a handler | `TestVerifyDeletesABadCopy` in `engine_test.go` |
 | 3 | The original stays. The tool never overwrites a file without `--in-place`. | Loss of the original | `TestEmptyKeepsTheOriginal`, `TestEmptyNeverOverwrites`, `TestInPlaceKeepsTheOriginalAfterAnError` in `engine_test.go` |
 | 4 | JPEG and PNG pixels are identical before and after. | Loss of quality | `TestCleanRemovesEverySecretAndKeepsPixels` in `jpeg_test.go` and `png_test.go` |

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -333,5 +334,59 @@ func TestLimits(t *testing.T) {
 				t.Fatalf("error = %v, want ErrLimit", err)
 			}
 		})
+	}
+}
+
+// Safety rule 1: Word does not show text outside the text tags, so it must not stay.
+func TestLooseTextGoes(t *testing.T) {
+	const ok = `<w:r><w:t>Hello</w:t></w:r>`
+	for name, body := range map[string]string{
+		"in a paragraph":       `<w:p>CANARY` + ok + `</w:p>`,
+		"in a run":             `<w:p><w:r>CANARY<w:t>Hello</w:t></w:r></w:p>`,
+		"in properties":        `<w:p><w:pPr><w:jc w:val="center">CANARY</w:jc></w:pPr>` + ok + `</w:p>`,
+		"in a table":           `<w:tbl>CANARY<w:tr><w:tc><w:p>` + ok + `</w:p></w:tc></w:tr></w:tbl>`,
+		"in a tracked change":  `<w:p><w:ins` + gen.By + `>CANARY` + ok + `</w:ins></w:p>`,
+		"in a drawing":         `<w:p>` + ok + `<w:r><w:drawing><wp:inline>CANARY</wp:inline></w:drawing></w:r></w:p>`,
+		"in a character block": `<w:p><![CDATA[CANARY]]>` + ok + `</w:p>`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := gen.DOCX(body)
+			fs, err := inspect(b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.ContainsFunc(fs, func(f finding.Finding) bool { return f.ID == "docx.unknown" }) {
+				t.Errorf("no finding for the text: %v", fs)
+			}
+			out, err := clean(t, b, handler.AcceptChanges)
+			if err != nil {
+				t.Fatal(err)
+			}
+			doc := unzip(t, out)["word/document.xml"]
+			if strings.Contains(doc, gen.Canary) || !strings.Contains(doc, "Hello") {
+				t.Errorf("clean copy = %s", doc)
+			}
+		})
+	}
+}
+
+func TestNeededTextStays(t *testing.T) {
+	const needed = `<w:p>
+  <w:r><w:t xml:space="preserve"> Hello </w:t><w:instrText> PAGE </w:instrText></w:r>
+  <m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>
+  <w:r><w:drawing><wp:anchor xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing">` +
+		`<wp:positionH relativeFrom="page"><wp:posOffset>914400</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:align>top</wp:align></wp:positionV>` +
+		`<wp14:sizeRelH relativeFrom="page"><wp14:pctWidth>40000</wp14:pctWidth></wp14:sizeRelH></wp:anchor></w:drawing></w:r>
+</w:p>`
+	b := gen.DOCX(needed)
+	if fs, err := inspect(b); err != nil || len(fs) != 0 {
+		t.Fatalf("findings = %v, %v", fs, err)
+	}
+	out, err := clean(t, b, handler.AskChanges)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc := unzip(t, out)["word/document.xml"]; !strings.Contains(doc, needed) {
+		t.Errorf("the text changed:\n%s", doc)
 	}
 }

@@ -1,6 +1,7 @@
 package docx
 
 import (
+	"bytes"
 	"encoding/xml"
 	"io"
 	"regexp"
@@ -12,11 +13,14 @@ import (
 
 // Namespaces. Word uses these full names, and the short prefix can be different in each file.
 const (
-	nsW   = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-	nsR   = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-	nsO   = "urn:schemas-microsoft-com:office:office"
-	nsM   = "http://schemas.openxmlformats.org/officeDocument/2006/math"
-	nsXML = "http://www.w3.org/XML/1998/namespace"
+	nsW    = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+	nsR    = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+	nsO    = "urn:schemas-microsoft-com:office:office"
+	nsM    = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+	nsXML  = "http://www.w3.org/XML/1998/namespace"
+	nsA    = "http://schemas.openxmlformats.org/drawingml/2006/main"
+	nsWP   = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+	nsWP14 = "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing"
 )
 
 // known reports whether a namespace belongs to Office. Data from other programs goes.
@@ -42,6 +46,14 @@ func init() {
 		footnotePr endnotePr compat themeFontLang clrSchemeMapping decimalSymbol listSeparator updateFields defaultTableStyle shapeDefaults hdrShapeDefaults`) {
 		settings[s] = true
 	}
+}
+
+// holdsText lists the tags that can hold text: the words and field codes of the document, and the
+// position and size of a drawing. Word does not show text in any other tag, so that text goes.
+var holdsText = map[[2]string]bool{
+	{nsW, "t"}: true, {nsW, "delText"}: true, {nsW, "instrText"}: true, {nsW, "delInstrText"}: true, {nsM, "t"}: true, {nsA, "t"}: true,
+	{nsWP, "posOffset"}: true, {nsWP, "align"}: true,
+	{nsWP14, "pctPosHOffset"}: true, {nsWP14, "pctPosVOffset"}: true, {nsWP14, "pctWidth"}: true, {nsWP14, "pctHeight"}: true,
 }
 
 // part cleans one XML part. used collects the relationship IDs that stay in the text.
@@ -251,6 +263,10 @@ func (s *part) kids(n *node) ([]*node, error) {
 	var out []*node
 	j := joiner{out: func(k *node) error { out = append(out, k); return nil }}
 	for _, k := range n.kids {
+		if k.local == "" && !holdsText[[2]string{n.space, n.local}] && len(bytes.TrimSpace(k.text)) > 0 {
+			s.p.note("docx.unknown", "text that Word does not show")
+			continue
+		}
 		clean, err := s.scrub(k)
 		if err != nil {
 			return nil, err
