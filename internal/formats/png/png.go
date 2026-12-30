@@ -124,8 +124,12 @@ func (w *walker) run(ctx context.Context) error {
 		return handler.Damaged("there is no picture data")
 	}
 	if pos < w.src.Size {
+		value, where, err := handler.Trailing(w.src, pos)
+		if err != nil {
+			return err
+		}
 		w.addAll([]finding.Finding{{ID: "png.trailing", Group: finding.Hidden, Risk: finding.High,
-			Where: "after the end of the picture", Action: finding.Remove}})
+			Value: value, Where: where, Action: finding.Remove}})
 	}
 	return nil
 }

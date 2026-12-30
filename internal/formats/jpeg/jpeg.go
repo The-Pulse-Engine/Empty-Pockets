@@ -81,11 +81,11 @@ type walker struct {
 // the report and the clean step can never disagree.
 func walk(ctx context.Context, src handler.Source, dst io.Writer) ([]finding.Finding, error) {
 	w := &walker{r: bufio.NewReaderSize(io.NewSectionReader(src, 0, src.Size), bufSize), dst: dst}
-	err := w.run(ctx, src.Size)
+	err := w.run(ctx, src)
 	return w.findings, err
 }
 
-func (w *walker) run(ctx context.Context, size int64) error {
+func (w *walker) run(ctx context.Context, src handler.Source) error {
 	start, err := w.read(2)
 	if err != nil {
 		return err
@@ -110,8 +110,12 @@ func (w *walker) run(ctx context.Context, size int64) error {
 			if _, err := w.dst.Write([]byte{0xFF, mEOI}); err != nil {
 				return err
 			}
-			if w.pos < size {
-				w.add("jpeg.trailing", finding.Hidden, finding.High, "", "after the end of the picture", finding.Remove)
+			if w.pos < src.Size {
+				value, where, err := handler.Trailing(src, w.pos)
+				if err != nil {
+					return err
+				}
+				w.add("jpeg.trailing", finding.Hidden, finding.High, value, where, finding.Remove)
 			}
 			return nil
 		}

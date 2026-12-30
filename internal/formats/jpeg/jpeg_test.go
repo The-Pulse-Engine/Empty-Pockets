@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"image"
 	stdjpeg "image/jpeg"
 	"slices"
@@ -175,5 +176,31 @@ func TestStops(t *testing.T) {
 	cancel()
 	if _, err := (Handler{}).Inspect(ctx, source(gen.PlainJPEG()), handler.Env{}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("error = %v, want context.Canceled", err)
+	}
+}
+
+func TestTrailingData(t *testing.T) {
+	// The thumbnail in the EXIF data is a JPEG with its own end marker.
+	thumbnail := gen.Segment(0xE1, "Exif\x00\x00"+string(gen.SecretEXIF(binary.BigEndian, 1)))
+	plain := slices.Insert(gen.PlainJPEG(), 2, thumbnail...)
+	for extra, value := range map[string]string{
+		"\x00\x00\x00\x18ftypmp42 CANARY": "MP4 video, 19 bytes",
+		"PK\x03\x04 CANARY":               "ZIP file, 11 bytes",
+		"x":                               "1 bytes",
+	} {
+		b := append(slices.Clone(plain), extra...)
+		var got []finding.Finding
+		for _, f := range inspect(t, b) {
+			if f.ID == "jpeg.trailing" {
+				got = append(got, f)
+			}
+		}
+		where := fmt.Sprintf("after the end of the picture, offset %d", len(plain))
+		if len(got) != 1 || got[0].Value != value || got[0].Where != where {
+			t.Errorf("findings = %+v, want %q %q", got, value, where)
+		}
+		if !bytes.Equal(clean(t, b), clean(t, plain)) {
+			t.Errorf("%s: the clean copy is not the same as without the extra data", value)
+		}
 	}
 }

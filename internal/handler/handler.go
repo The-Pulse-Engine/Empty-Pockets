@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/The-Pulse-Engine/Empty-Pockets/internal/finding"
 )
@@ -90,4 +91,20 @@ func ReadAt(src Source, off int64, n int) ([]byte, error) {
 		return nil, fmt.Errorf("cannot read at offset %d: %w", off, err)
 	}
 	return b, nil
+}
+
+// Trailing describes the data from off to the end of the file, for a picture that ends at off.
+func Trailing(src Source, off int64) (value, where string, err error) {
+	head, err := ReadAt(src, off, int(min(8, src.Size-off)))
+	if err != nil {
+		return "", "", err
+	}
+	kind := ""
+	switch s := string(head); {
+	case len(s) == 8 && s[4:] == "ftyp":
+		kind = "MP4 video, "
+	case strings.HasPrefix(s, "PK\x03\x04"):
+		kind = "ZIP file, "
+	}
+	return fmt.Sprintf("%s%d bytes", kind, src.Size-off), fmt.Sprintf("after the end of the picture, offset %d", off), nil
 }

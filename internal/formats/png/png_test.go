@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	stdpng "image/png"
 	"slices"
@@ -129,4 +130,28 @@ func TestPackedTextHasALimit(t *testing.T) {
 		t.Fatalf("read %d bytes", len(text))
 	}
 	inspect(t, bomb)
+}
+
+func TestTrailingData(t *testing.T) {
+	plain := gen.PlainPNG()
+	for extra, value := range map[string]string{
+		"\x00\x00\x00\x18ftypmp42 CANARY": "MP4 video, 19 bytes",
+		"PK\x03\x04 CANARY":               "ZIP file, 11 bytes",
+		"x":                               "1 bytes",
+	} {
+		b := append(slices.Clone(plain), extra...)
+		var got []finding.Finding
+		for _, f := range inspect(t, b) {
+			if f.ID == "png.trailing" {
+				got = append(got, f)
+			}
+		}
+		where := fmt.Sprintf("after the end of the picture, offset %d", len(plain))
+		if len(got) != 1 || got[0].Value != value || got[0].Where != where {
+			t.Errorf("findings = %+v, want %q %q", got, value, where)
+		}
+		if out, err := clean(b); err != nil || !bytes.Equal(out, plain) {
+			t.Errorf("%s: the clean copy is not the same as without the extra data (%v)", value, err)
+		}
+	}
 }
