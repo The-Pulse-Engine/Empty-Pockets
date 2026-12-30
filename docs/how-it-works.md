@@ -71,6 +71,10 @@ There is one exception. Many phones store the photo on its side and add a note: 
 
 PNG works in the same way. The boxes have names of four letters, such as `IDAT` for the picture and `tEXt` for a text. Each box has a checksum, which is a number that shows if the data is damaged. The tool compares it.
 
+### GIF: `internal/formats/gif`
+
+A GIF file starts with a header and a screen description, then a row of image blocks and extension blocks. The tool copies each image block byte for byte. It keeps only the normal graphic control block and the loop sub-block of `NETSCAPE2.0` / `ANIMEXTS1.0` so animation still plays, and drops comments, plain text extensions, XMP (including its 258-byte magic trailer), other app extensions, and any extra sub-blocks.
+
 ### EXIF and XMP: `internal/exif` and `internal/xmp`
 
 EXIF is the block with the camera data. It is a table: a number for the kind of data, and a place where the value is. The code reads the table and sorts each entry into a group, such as "GPS" or "owner".

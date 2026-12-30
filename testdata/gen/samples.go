@@ -6,6 +6,7 @@ func Samples() map[string][]byte {
 		"photo.jpg":           SecretJPEG(6),
 		"plain-photo.jpg":     PlainJPEG(),
 		"image.png":           SecretPNG(),
+		"image.gif":           SecretGIF(),
 		"letter.docx":         SecretDOCX(),
 		"plain-letter.docx":   PlainDOCX(),
 		"kept-letter.docx":    KeptDOCX(),

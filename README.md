@@ -44,9 +44,10 @@ You empty your pockets before you wash your clothes. Empty Pockets does the same
 | --- | --- |
 | JPEG | GPS, names, camera, serial numbers, dates, thumbnails, comments, editor data, data after the picture |
 | PNG | Text chunks, EXIF, XMP, dates, data after the picture |
+| GIF | Comments, XMP, app extensions, plain text extensions, extra loop/GCE data, data after the picture |
 | DOCX | Author, company, comments, tracked changes, edit times, template path, unused images and notes, and the hidden data in its images |
 
-GIF, MP3, WebP, XLSX, PPTX and MP4 are open issues. [You can add one](docs/add-a-format.md).
+MP3, WebP, XLSX, PPTX and MP4 are open issues. [You can add one](docs/add-a-format.md).
 
 ## How it works
 

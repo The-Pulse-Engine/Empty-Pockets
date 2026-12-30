@@ -68,5 +68,10 @@
   "docx.label": "This document contains names of bookmarks or form fields that the text does not show.",
   "docx.label.reason": "Links and forms in the document can need them. Read the names before you send the file.",
   "docx.alttext": "This document contains descriptions of its pictures.",
-  "docx.alttext.reason": "People who use a screen reader need them. Read them before you send the file."
+  "docx.alttext.reason": "People who use a screen reader need them. Read them before you send the file.",
+
+  "gif.comment": "This image contains a hidden comment.",
+  "gif.application": "This image contains hidden data from an app.",
+  "gif.trailing": "This file contains extra data after the end of the picture.",
+  "gif.unknown": "This image contains data that Empty Pockets does not know."
 }
