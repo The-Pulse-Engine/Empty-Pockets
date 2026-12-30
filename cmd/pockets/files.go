@@ -108,7 +108,7 @@ func cmdEmpty(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 					removed++
 				}
 			}
-			fmt.Fprintf(stdout, "%s -> %s (removed: %d)\n", finding.Clip(r.Path), finding.Clip(r.Output), removed)
+			fmt.Fprintf(stdout, "%s -> %s (removed: %d)\n", finding.PrintablePath(r.Path), finding.PrintablePath(r.Output), removed)
 			printKept(stdout, r.Findings)
 		}
 		t.count(r)
@@ -127,7 +127,7 @@ func cmdCheck(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 	engine.Run(ctx, engine.Files(paths, false), newEngine().Show, func(r engine.Report) {
 		if finding.Leaks(r.Findings) {
 			leaks++
-			fmt.Fprintf(stdout, "%s leaks data:\n", finding.Clip(r.Path))
+			fmt.Fprintf(stdout, "%s leaks data:\n", finding.PrintablePath(r.Path))
 			var seen []string
 			for _, f := range r.Findings {
 				if f.Action == finding.Remove && !slices.Contains(seen, f.ID) {
@@ -158,7 +158,7 @@ func cmdFormats(ctx context.Context, args []string, stdout, stderr io.Writer) in
 }
 
 func printReport(w io.Writer, r engine.Report) {
-	fmt.Fprintf(w, "%s (%s)\n", finding.Clip(r.Path), r.Format)
+	fmt.Fprintf(w, "%s (%s)\n", finding.PrintablePath(r.Path), r.Format)
 	if !finding.Leaks(r.Findings) && r.Err == nil {
 		fmt.Fprintln(w, "  Empty Pockets found no hidden data to remove.")
 	}
@@ -199,10 +199,10 @@ func (t *tally) count(r engine.Report) {
 	switch {
 	case r.Err != nil:
 		t.failed++
-		fmt.Fprintf(t.stderr, "pockets: %s: %v\n", finding.Clip(r.Path), r.Err)
+		fmt.Fprintf(t.stderr, "pockets: %s: %v\n", finding.PrintablePath(r.Path), r.Err)
 	case r.Skipped != "":
 		t.others++
-		fmt.Fprintf(t.stderr, "pockets: skipped %s: %s\n", finding.Clip(r.Path), r.Skipped)
+		fmt.Fprintf(t.stderr, "pockets: skipped %s: %s\n", finding.PrintablePath(r.Path), r.Skipped)
 	}
 }
 

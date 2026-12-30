@@ -51,10 +51,19 @@ const maxValue = 200
 // Clip makes text from a file safe to print: one line, limited length, and no characters
 // that can control a terminal or change the reading direction.
 func Clip(s string) string {
+	return strings.TrimSpace(printable(s, maxValue))
+}
+
+// PrintablePath replaces terminal controls without cutting off the file name.
+func PrintablePath(s string) string {
+	return printable(s, 0)
+}
+
+func printable(s string, limit int) string {
 	var b strings.Builder
 	n := 0
 	for _, r := range strings.ToValidUTF8(s, "?") {
-		if n == maxValue {
+		if limit > 0 && n == limit {
 			b.WriteString("...")
 			break
 		}
@@ -67,7 +76,7 @@ func Clip(s string) string {
 		b.WriteRune(r)
 		n++
 	}
-	return strings.TrimSpace(b.String())
+	return b.String()
 }
 
 // Leaks reports whether the clean step still has something to remove.

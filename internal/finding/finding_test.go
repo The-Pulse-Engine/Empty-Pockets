@@ -20,3 +20,10 @@ func TestClip(t *testing.T) {
 		}
 	}
 }
+
+func TestPrintablePath(t *testing.T) {
+	dir := strings.Repeat("long/", 50)
+	if got := PrintablePath(dir + "a\nb\x1b\u202e.jpg"); got != dir+"a b??.jpg" {
+		t.Errorf("unexpected path %q", got)
+	}
+}

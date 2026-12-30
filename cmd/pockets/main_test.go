@@ -106,3 +106,22 @@ func TestPathsAfterTwoDashes(t *testing.T) {
 		t.Fatalf("code %d, stderr %s", code, stderr)
 	}
 }
+
+func TestLongPathsKeepFilename(t *testing.T) {
+	name := strings.Repeat("a", 205) + ".jpg"
+	dir := folder(t, map[string][]byte{name: gen.SecretJPEG(6)})
+	photo := filepath.Join(dir, name)
+	for _, command := range []string{"show", "check", "empty"} {
+		_, out, stderr := run(command, photo)
+		if !strings.Contains(out, name) {
+			t.Errorf("%s lost the input name: %s%s", command, out, stderr)
+		}
+		if command == "empty" && !strings.Contains(out, strings.TrimSuffix(name, ".jpg")+".clean.jpg") {
+			t.Errorf("missing output name: %s", out)
+		}
+	}
+	_, _, stderr := run("empty", photo)
+	if !strings.Contains(stderr, name) {
+		t.Errorf("missing name in error: %s", stderr)
+	}
+}
