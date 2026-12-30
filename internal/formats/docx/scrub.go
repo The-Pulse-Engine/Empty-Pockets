@@ -1,7 +1,6 @@
 package docx
 
 import (
-	"bytes"
 	"encoding/xml"
 	"io"
 	"regexp"
@@ -263,7 +262,7 @@ func (s *part) kids(n *node) ([]*node, error) {
 	var out []*node
 	j := joiner{out: func(k *node) error { out = append(out, k); return nil }}
 	for _, k := range n.kids {
-		if k.local == "" && !holdsText[[2]string{n.space, n.local}] && len(bytes.TrimSpace(k.text)) > 0 {
+		if k.local == "" && !holdsText[[2]string{n.space, n.local}] && !blank(k.text) {
 			s.p.note("docx.unknown", "text that Word does not show")
 			continue
 		}
@@ -276,6 +275,12 @@ func (s *part) kids(n *node) ([]*node, error) {
 		}
 	}
 	return out, j.end()
+}
+
+// blank reports whether text has only spaces and line breaks. Some programs write them as numbers, such as &#9;.
+func blank(text []byte) bool {
+	var s string
+	return xml.Unmarshal([]byte("<t>"+string(text)+"</t>"), &s) == nil && strings.TrimSpace(s) == ""
 }
 
 func (n *node) rename(local string) {

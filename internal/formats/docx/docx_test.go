@@ -372,7 +372,7 @@ func TestLooseTextGoes(t *testing.T) {
 
 func TestNeededTextStays(t *testing.T) {
 	const needed = `<w:p>
-  <w:r><w:t xml:space="preserve"> Hello </w:t><w:instrText> PAGE </w:instrText></w:r>
+&#9;<w:r><w:t xml:space="preserve"> Hello </w:t><w:instrText> PAGE </w:instrText></w:r>
   <m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>
   <w:r><w:drawing><wp:anchor xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing">` +
 		`<wp:positionH relativeFrom="page"><wp:posOffset>914400</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:align>top</wp:align></wp:positionV>` +
