@@ -231,16 +231,23 @@ func Findings(b []byte, format, where string) []finding.Finding {
 	return out
 }
 
+func utf16Text(data []byte, order binary.ByteOrder) string {
+	u := make([]uint16, len(data)/2) // ignore a trailing incomplete code unit
+	for i := range u {
+		u[i] = order.Uint16(data[2*i:])
+	}
+	return strings.Trim(string(utf16.Decode(u)), "\x00 ")
+}
+
 func (x *Exif) text(e entry) string {
-	if e.tag >= 0x9C9B && e.tag <= 0x9C9F { // Windows Explorer writes these as UTF-16
-		u := make([]uint16, len(e.data)/2)
-		for i := range u {
-			u[i] = binary.LittleEndian.Uint16(e.data[2*i:])
-		}
-		return strings.Trim(string(utf16.Decode(u)), "\x00 ")
+	if e.tag >= 0x9C9B && e.tag <= 0x9C9F { // Windows Explorer always uses little-endian UTF-16
+		return utf16Text(e.data, binary.LittleEndian)
 	}
 	data := e.data
 	if e.tag == 0x9286 && len(data) >= 8 { // the first 8 bytes name the text encoding
+		if string(data[:8]) == "UNICODE\x00" {
+			return utf16Text(data[8:], x.order)
+		}
 		data = data[8:]
 	} else if e.typ != 2 {
 		return ""

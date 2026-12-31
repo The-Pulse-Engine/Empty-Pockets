@@ -3,6 +3,7 @@ package exif
 import (
 	"encoding/binary"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/The-Pulse-Engine/Empty-Pockets/testdata/gen"
 )
@@ -15,6 +16,33 @@ func TestParseBothByteOrders(t *testing.T) {
 		}
 		if x.Orientation() != 8 || x.position() != "19.2183, 72.9781" {
 			t.Errorf("%v: orientation %d, position %q", o, x.Orientation(), x.position())
+		}
+	}
+}
+
+func TestCommentEncoding(t *testing.T) {
+	for _, o := range []gen.Order{binary.LittleEndian, binary.BigEndian} {
+		comment := []byte("UNICODE\x00")
+		for _, u := range utf16.Encode([]rune("Hello Asha")) {
+			comment = o.AppendUint16(comment, u)
+		}
+		for _, tc := range []struct {
+			name string
+			tag  uint16
+			data []byte
+			want string
+		}{
+			{"Unicode", 0x9286, comment, "Hello Asha"},
+			{"odd byte", 0x9286, append(comment, 0xff), "Hello Asha"},
+			{"ASCII", 0x9286, []byte("ASCII\x00\x00\x00Hello Asha\x00"), "Hello Asha"},
+			{"Windows", 0x9C9C, []byte("H\x00i\x00\x00\x00"), "Hi"},
+		} {
+			tag := gen.Tag{ID: tc.tag, Type: 7, Count: uint32(len(tc.data)), Data: tc.data}
+			block := gen.TIFF(o, nil, []gen.Tag{tag}, nil, nil)
+			got := Findings(block, "jpeg", "")
+			if len(got) != 1 || got[0].ID != "jpeg.exif.description" || got[0].Value != tc.want {
+				t.Errorf("%v %s: got %+v, want %q", o, tc.name, got, tc.want)
+			}
 		}
 	}
 }
