@@ -11,6 +11,7 @@ func TestFindings(t *testing.T) {
 		want        []string
 	}{
 		{"mixed attributes", `<rdf:Description xmp:CreateDate="2026-01-01" crs:RawFileName="Asha passport.dng"/>`, []string{"time", "other"}},
+		{"stray end tag", `<a xmp:CreateDate="2026-01-01"/></b><crs:RawFileName>CANARY</crs:RawFileName>`, []string{"time", "other"}},
 		{"mixed elements", `<rdf:Description xmp:CreateDate="2026-01-01"><crs:RawFileName>CANARY</crs:RawFileName></rdf:Description>`, []string{"time", "other"}},
 		{"face attribute", `<rdf:Description mwg-rs:Name="Asha"/>`, []string{"person"}},
 		{"face element", `<region:Name xmlns:region="http://www.metadataworkinggroup.com/schemas/regions/">Asha</region:Name>`, []string{"person"}},

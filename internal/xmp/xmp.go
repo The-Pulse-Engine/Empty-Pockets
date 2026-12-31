@@ -4,6 +4,7 @@ package xmp
 import (
 	"bytes"
 	"encoding/xml"
+	"io"
 	"slices"
 	"strings"
 
@@ -87,7 +88,11 @@ func Findings(b []byte, format, where string) []finding.Finding {
 	for {
 		tok, err := dec.Token()
 		if err != nil {
-			break // damaged or done: the block goes in both cases
+			if err != io.EOF {
+				// The unread part may contain more than the properties already found.
+				other = true
+			}
+			break
 		}
 		switch t := tok.(type) {
 		case xml.StartElement:
