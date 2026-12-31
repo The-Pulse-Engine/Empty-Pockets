@@ -65,6 +65,37 @@ func TestShow(t *testing.T) {
 	}
 }
 
+func TestShowTextEncoding(t *testing.T) {
+	for _, tc := range []struct{ name, chunk, body, want string }{
+		{"Latin-1", "tEXt", "Author\x00CANARY Jos\xe9", "Author: CANARY José"},
+		{"compressed Latin-1", "zTXt", "Cr\xe9dit\x00\x00" + gen.Deflate("CANARY Zo\xeb"), "Crédit: CANARY Zoë"},
+		{"UTF-8", "tEXt", "Author\x00CANARY José", "Author: CANARY José"},
+		{"compressed UTF-8", "zTXt", "Author\x00\x00" + gen.Deflate("CANARY Zoë"), "Author: CANARY Zoë"},
+		{"international", "iTXt", "Title\x00\x00\x00ja\x00\x00CANARY 東京", "Title: CANARY 東京"},
+		{"invalid international UTF-8", "iTXt", "Title\x00\x00\x00\x00\x00CANARY Jos\xe9", "Title: CANARY Jos?"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b := gen.PNGWith("", gen.Chunk(tc.chunk, tc.body))
+			var got string
+			for _, f := range inspect(t, b) {
+				if f.ID == "png.text" {
+					got = f.Value
+				}
+			}
+			if got != tc.want {
+				t.Errorf("png.text = %q, want %q", got, tc.want)
+			}
+			out, err := clean(b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if bytes.Contains(out, []byte("CANARY")) || !bytes.Equal(pixels(t, b), pixels(t, out)) {
+				t.Error("clean copy retained text or changed pixels")
+			}
+		})
+	}
+}
+
 // Safety rules 1 and 4: only known parts stay, and the pixels are identical.
 func TestCleanRemovesEverySecretAndKeepsPixels(t *testing.T) {
 	out, err := clean(gen.SecretPNG())

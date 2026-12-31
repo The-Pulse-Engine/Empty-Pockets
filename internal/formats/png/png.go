@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"hash/crc32"
 	"io"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/The-Pulse-Engine/Empty-Pockets/internal/exif"
 	"github.com/The-Pulse-Engine/Empty-Pockets/internal/finding"
@@ -220,6 +222,11 @@ func (w *walker) metadata(name string, pos int64, size uint32) error {
 // readText returns the keyword and the text of a text chunk.
 func readText(name string, b []byte) (key, text string) {
 	k, rest, _ := bytes.Cut(b, []byte{0})
+	if name == "iTXt" {
+		key = string(k)
+	} else {
+		key = latin1Text(k)
+	}
 	packed := false
 	switch {
 	case name == "zTXt" && len(rest) >= 1:
@@ -232,11 +239,27 @@ func readText(name string, b []byte) (key, text string) {
 	if packed {
 		z, err := zlib.NewReader(bytes.NewReader(rest))
 		if err != nil {
-			return string(k), "text that is damaged"
+			return key, "text that is damaged"
 		}
 		rest, _ = io.ReadAll(io.LimitReader(z, maxText)) // the limit stops a text that unpacks to a huge size
 	}
-	return string(k), string(rest)
+	if name == "iTXt" {
+		return key, string(rest)
+	}
+	return key, latin1Text(rest)
+}
+
+// Some writers use UTF-8 in tEXt and zTXt even though PNG specifies Latin-1.
+func latin1Text(b []byte) string {
+	if utf8.Valid(b) {
+		return string(b)
+	}
+	var s strings.Builder
+	s.Grow(len(b))
+	for _, c := range b {
+		s.WriteRune(rune(c))
+	}
+	return s.String()
 }
 
 func (w *walker) writeChunk(name string, body []byte) error {

@@ -71,6 +71,8 @@ There is one exception. Many phones store the photo on its side and add a note: 
 
 PNG works in the same way. The boxes have names of four letters, such as `IDAT` for the picture and `tEXt` for a text. Each box has a checksum, which is a number that shows if the data is damaged. The tool compares it.
 
+For `tEXt` and compressed `zTXt`, the report keeps valid UTF-8 and reads other text as Latin-1. International text (`iTXt`) uses UTF-8.
+
 ### EXIF and XMP: `internal/exif` and `internal/xmp`
 
 EXIF is the block with the camera data. It is a table: a number for the kind of data, and a place where the value is. The code reads the table and sorts each entry into a group, such as "GPS" or "owner".
