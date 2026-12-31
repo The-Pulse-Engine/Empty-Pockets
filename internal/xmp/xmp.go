@@ -4,6 +4,7 @@ package xmp
 import (
 	"bytes"
 	"encoding/xml"
+	"io"
 	"slices"
 	"strings"
 
@@ -42,10 +43,41 @@ var names = map[string]kind{
 	"CreatorTool": kSoftware, "Toolkit": kSoftware,
 }
 
+func property(name xml.Name) (kind, bool) {
+	// Token resolves declared prefixes to their URI. Fragments can omit the declaration.
+	if name.Local == "Name" && (name.Space == "mwg-rs" || name.Space == "http://www.metadataworkinggroup.com/schemas/regions/") {
+		return kPerson, true
+	}
+	if name.Local == "xmptk" && (name.Space == "x" || name.Space == "adobe:ns:meta/") {
+		return kSoftware, true
+	}
+	k, ok := names[name.Local]
+	return k, ok
+}
+
+func declaration(name xml.Name) bool {
+	switch name.Space {
+	case "xmlns":
+		return true
+	case "":
+		return name.Local == "xmlns"
+	case "rdf", "http://www.w3.org/1999/02/22-rdf-syntax-ns#":
+		return name.Local == "about" || name.Local == "parseType"
+	case "xml", "http://www.w3.org/XML/1998/namespace":
+		return name.Local == "lang"
+	}
+	return false
+}
+
 // Findings lists what the block reveals. The IDs start with format, for example "jpeg.xmp.gps".
 func Findings(b []byte, format, where string) []finding.Finding {
 	values := map[kind][]string{}
+	other := false
 	add := func(k kind, v string) {
+		if k == kOther {
+			other = other || strings.TrimSpace(v) != ""
+			return
+		}
 		if v = strings.TrimSpace(v); v != "" && !slices.Contains(values[k], v) && len(values[k]) < 10 {
 			values[k] = append(values[k], v)
 		}
@@ -54,9 +86,13 @@ func Findings(b []byte, format, where string) []finding.Finding {
 	dec.Strict = false
 	var open []kind // for each open element, the kind that it or its parent has
 	for {
-		tok, err := dec.RawToken()
+		tok, err := dec.Token()
 		if err != nil {
-			break // damaged or done: the block goes in both cases
+			if err != io.EOF {
+				// The unread part may contain more than the properties already found.
+				other = true
+			}
+			break
 		}
 		switch t := tok.(type) {
 		case xml.StartElement:
@@ -64,15 +100,20 @@ func Findings(b []byte, format, where string) []finding.Finding {
 			if len(open) > 0 {
 				k = open[len(open)-1]
 			}
-			if named, ok := names[t.Name.Local]; ok {
+			if named, ok := property(t.Name); ok {
 				k = named
 			}
 			open = append(open, k)
 			for _, a := range t.Attr {
-				if named, ok := names[a.Name.Local]; ok {
+				if declaration(a.Name) {
+					continue
+				}
+				if named, ok := property(a.Name); ok {
 					add(named, a.Value)
-				} else if k == kHistory && a.Name.Space != "xmlns" && a.Name.Space != "rdf" {
+				} else if k == kHistory {
 					add(k, a.Value)
+				} else {
+					add(kOther, a.Value)
 				}
 			}
 		case xml.EndElement:
@@ -80,7 +121,7 @@ func Findings(b []byte, format, where string) []finding.Finding {
 				open = open[:len(open)-1]
 			}
 		case xml.CharData:
-			if len(open) > 0 && open[len(open)-1] != kOther {
+			if len(open) > 0 {
 				add(open[len(open)-1], string(t))
 			}
 		}
@@ -93,7 +134,7 @@ func Findings(b []byte, format, where string) []finding.Finding {
 				Value: finding.Clip(strings.Join(v, ", ")), Where: where, Action: finding.Remove})
 		}
 	}
-	if out == nil {
+	if other || out == nil {
 		// Even a block with nothing we know is reported, because it goes.
 		out = append(out, finding.Finding{ID: format + ".xmp.other", Group: kOther.group, Risk: kOther.risk, Where: where, Action: finding.Remove})
 	}

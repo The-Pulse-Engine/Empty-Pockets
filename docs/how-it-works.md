@@ -80,6 +80,7 @@ EXIF is the block with the camera data. It is a table: a number for the kind of 
 A bad file can say "the value is at position 4,000,000,000". The code compares each position with the size of the block before it reads.
 
 XMP is a second kind of label that photo editors write. It is XML text.
+The report groups known fields, including face region names, and lists other data in the same block as `xmp.other` without showing its value. Cleaning removes the whole block.
 
 ### DOCX: `internal/formats/docx`
 
