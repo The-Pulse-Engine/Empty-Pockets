@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -eu
+
+tmp=$(mktemp -d)
+trap 'rm -f -- "$tmp/changes" "$tmp/blob" && rmdir -- "$tmp"' EXIT
+
+# Treat renames as delete + add so each record has exactly one path.
+git diff --cached --raw --no-abbrev --no-renames --diff-filter=AMT -z -- > "$tmp/changes"
+failed=0
+while IFS= read -r -d '' header && IFS= read -r -d '' path; do
+    read -r _ mode _ id _ <<< "$header"
+    # Check regular files only, never symlink targets or submodules.
+    case "$mode" in
+        100644|100755) ;;
+        *) continue ;;
+    esac
+
+    git cat-file blob "$id" > "$tmp/blob"
+    if ! pockets check -- "$tmp/blob"; then
+        printf 'Staged file failed the check: %q\n' "$path" >&2
+        printf 'To make a clean copy, run: pockets empty -- %q\n' "$path" >&2
+        failed=1
+    fi
+done < "$tmp/changes"
+exit "$failed"
